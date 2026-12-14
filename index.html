@@ -414,12 +414,11 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px;line-he
     <!-- 학식 -->
     <section class="card reveal" id="food" data-name="학식">
       <h2><span class="em">🍚</span>이번 주 학식<span class="badge" id="foodBadge">-</span></h2>
-      <p class="lead">학생회관(D동) 1층 학생식당 · 11/16(월)~11/20(금) 식단</p>
-      <div class="photo" data-zoom><img src="img/meal_week.png" alt="11월 16일~20일 주간 식단표" loading="lazy"></div>
+      <p class="lead">학생회관(D동) 1층 학생식당 · 학교 홈페이지에 올라온 최신 식단표가 자동으로 떠</p>
+      <div class="photo" data-zoom><img id="mealImg" src="img/meal_week.png" alt="이번 주 학생식당 주간 식단표" loading="lazy"></div>
       <ul class="list" style="margin-top:10px" id="mealList">
-        <li data-meal="0"><span class="k">조식</span><div>08:30~09:40 · 천원의 아침밥</div></li>
-        <li data-meal="1"><span class="k">중식</span><div>11:00~14:00 · 한식, 학생일품1·2</div></li>
-        <li data-meal="2"><span class="k">석식</span><div>17:30~18:30</div></li>
+        <li data-meal="v0"><span class="k">방학 중</span><div><b style="color:var(--g)">한식 11:30~13:30</b> (중식만 운영)<br><small style="color:var(--sub)">부서·전공 행사로 이용할 땐 미리 예약</small></div></li>
+        <li data-meal="s0"><span class="k">학기 중</span><div>조식 08:30~09:40 · 천원의 아침밥<br>중식 11:00~14:00 · 한식, 학생일품1·2<br>석식 17:30~18:30</div></li>
         <li><span class="k">가격</span><div>메뉴별 가격·방학 운영 <span class="chk">확인 필요</span></div></li>
       </ul>
       <a class="btn" href="https://www.gtec.ac.kr/cms/FrCon/index.do?MENU_ID=1030" target="_blank" rel="noopener">최신 식단 보러가기</a>
@@ -480,7 +479,7 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px;line-he
 
   </div>
 
-  <footer>메타인지 · AI 콘텐츠제작실습 개인 프로젝트 (기말 업그레이드판)<br>정보 확인일 2026.11.17 · "확인 필요"는 학교 공식 안내로 꼭 다시 확인하세요</footer>
+  <footer>메타인지 · AI 콘텐츠제작실습 개인 프로젝트 (기말 업그레이드판)<br>정보 확인일 2026.11.17 (학식 2026.12.14) · "확인 필요"는 학교 공식 안내로 꼭 다시 확인하세요</footer>
 </main>
 
 <nav class="tabbar" aria-label="하단 메뉴">
@@ -578,13 +577,17 @@ function renderBus(){
 $$('#bus .tabs button').forEach(b=>b.onclick=()=>{$$('#bus .tabs button').forEach(x=>x.classList.toggle('on',x===b));curTab=b.dataset.t;renderBus()});
 
 /* ---------- 학식·도서관 상태 ---------- */
-const MEALS=[['조식',8*60+30,9*60+40],['중식',11*60,14*60],['석식',17*60+30,18*60+30]];
+const MEALS_SEM=[['조식',8*60+30,9*60+40],['중식',11*60,14*60],['석식',17*60+30,18*60+30]];
+const MEALS_VAC=[['중식',11*60+30,13*60+30]];
+// 방학 운영: 학교 식단 공지 기준(2026.12.14~). 끝나는 날은 확인 필요 → 2월 말까지로 가정
+const isVac=()=>{const d=new Date(),k=d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();return k>=20261214&&k<=20270228};
+let MEALS=isVac()?MEALS_VAC:MEALS_SEM;
 function foodInfo(){
   const n=nowMin();
   if(!isWeekday())return{state:'off',big:'주말',small:'주말 운영 확인 필요',idx:-1};
   for(let i=0;i<MEALS.length;i++){const[nm,s,e]=MEALS[i];if(n>=s&&n<e)return{state:'on',big:nm+' 운영 중',small:fmt(e)+'까지',idx:i}}
   for(let i=0;i<MEALS.length;i++){const[nm,s]=MEALS[i];if(n<s)return{state:'wait',big:nm+' '+fmt(s),small:(s-n)+'분 뒤 시작',idx:i}}
-  return{state:'off',big:'오늘 마감',small:'내일 조식 08:30',idx:-1};
+  return{state:'off',big:'오늘 마감',small:'내일 '+MEALS[0][0]+' '+fmt(MEALS[0][1]),idx:-1};
 }
 function libInfo(){
   const n=nowMin(),mo=new Date().getMonth()+1,open=9*60+30,close1=(mo>=11||mo<=2)?19*60+30:20*60,close2=22*60;
@@ -602,7 +605,7 @@ function tick(){
   $('#lFood').textContent=f.big;$('#lFood2').textContent=f.small;setDot($('#dFood'),f.state);
   $('#lLib').textContent=l.big;$('#lLib2').textContent=l.small;setDot($('#dLib'),l.state);
   setBadge($('#busBadge'),b);setBadge($('#foodBadge'),f);setBadge($('#libBadge'),l);
-  $$('#mealList li[data-meal]').forEach(li=>li.style.background=(f.state==='on'&&+li.dataset.meal===f.idx)?'var(--g-soft)':'');
+  $$('#mealList li[data-meal]').forEach(li=>li.style.background=(f.state==='on'&&li.dataset.meal===(isVac()?'v0':'s0'))?'var(--g-soft)':'');
   renderBus();
 }
 tick();setInterval(tick,30000);
@@ -730,7 +733,7 @@ $$('.quick button').forEach(b=>b.onclick=()=>{qi.value=b.dataset.q;qi.oninput();
 /* ---------- 챗봇 ---------- */
 const INTENTS=[
   {k:['셔틀','버스','정왕역','다음차','막차'],f:q=>{const out=/학교에서|학교→|가는|하교|집/.test(q);const b=busInfo(out?'out':'in');return[`${out?'학교→정왕역':'정왕역→학교'} 셔틀은 지금 <b>${b.big}</b>, ${b.small}.${out?'':' 막차는 19:05야.'}`,'#bus']}},
-  {k:['학식','밥','점심','저녁','아침','식당','메뉴','조식','중식','석식'],f:()=>{const f=foodInfo();return[`학생식당(D동 1층)은 지금 <b>${f.big}</b> (${f.small}). 조식 08:30~09:40 천원의 아침밥, 중식 11:00~14:00, 석식 17:30~18:30이야.`,'#food']}},
+  {k:['학식','밥','점심','저녁','아침','식당','메뉴','조식','중식','석식'],f:()=>{const f=foodInfo();return[`학생식당(D동 1층)은 지금 <b>${f.big}</b> (${f.small}). ${isVac()?'지금은 방학이라 <b>한식 11:30~13:30</b>만 운영해.':'조식 08:30~09:40 천원의 아침밥, 중식 11:00~14:00, 석식 17:30~18:30이야.'}`,'#food']}},
   {k:['도서관','열람실','스터디','공부','몇시까지'],f:()=>{const l=libInfo();return[`도서관(L동)은 지금 <b>${l.big}</b> (${l.small}). 스터디룸은 도서관 홈페이지에서 예약해.`,'#study']}},
   {k:['졸업','학점','수료','몇학점'],f:()=>[`졸업 학점은 2년제 <b>74학점↑(전공 44)</b>, 3년제 <b>110학점↑(전공 66)</b>이야. 필수과목 빠지면 '수료'니까 조심! 계산기로 남은 학점도 볼 수 있어.`,'#credit']},
   {k:['기숙사','다솜','요금','입사','생활관'],f:()=>[`기숙사는 다솜학사(K동·J동)야. 2026-2 재학생 기준 2인실 <b>100만</b>, 3인실 <b>78만</b>, 4인실 <b>81만</b>(학기당, 관리비+보증금 3만원 포함).`,'#dorm']},
@@ -777,6 +780,7 @@ $('#totop').onclick=()=>scrollTo({top:0,behavior:'smooth'});
 
 /* ---------- 사진 확대 ---------- */
 const z=$('#zoom');
+(()=>{const i=$('#mealImg');if(!i||!location.protocol.startsWith('http'))return;const u=(location.hostname.endsWith('pages.dev')?'':'https://metain.pages.dev')+'/api/meal';const t=new Image();t.onload=()=>{i.src=t.src};t.src=u})();
 $$('[data-zoom] img').forEach(i=>i.onclick=()=>{z.querySelector('img').src=i.src;z.classList.add('on')});
 z.onclick=()=>z.classList.remove('on');
 </script>
