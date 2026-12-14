@@ -124,6 +124,26 @@ th{font-size:12.5px;color:var(--sub);font-weight:600;background:var(--chip)}
 th:first-child{border-radius:10px 0 0 10px}th:last-child{border-radius:0 10px 10px 0}
 td b{color:var(--g)}
 tr.hit td{background:var(--g-soft)}
+#bldTable tbody tr{cursor:pointer}
+.camp{font-size:10.5px;font-weight:800;background:var(--g);color:#fff;border-radius:6px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+.map3d{position:relative;height:380px;border-radius:16px;overflow:hidden;margin-top:14px;background:linear-gradient(#d9eefa,#eef6e8 70%);border:1px solid var(--line);touch-action:none}
+@media(min-width:900px){.map3d{height:470px}}
+.map3d canvas{display:block}
+.map3d-msg{position:absolute;inset:0;display:grid;place-items:center;color:#4a5a46;font-size:13px;font-weight:600;text-align:center;padding:20px}
+.map3d-reset{position:absolute;right:10px;top:10px;z-index:3;border:0;background:rgba(255,255,255,.95);color:#1d2b1a;font:700 12px Pretendard,sans-serif;padding:7px 12px;border-radius:999px;box-shadow:0 2px 8px rgba(0,0,0,.15);cursor:pointer}
+.map3d-hint{position:absolute;left:10px;bottom:10px;z-index:3;font-size:11px;font-weight:600;color:#33402f;background:rgba(255,255,255,.85);padding:4px 8px;border-radius:8px;pointer-events:none}
+.m3-label{font:700 11px Pretendard,sans-serif;background:rgba(255,255,255,.93);color:#1d2b1a;padding:2px 7px;border-radius:999px;box-shadow:0 1px 4px rgba(0,0,0,.18);white-space:nowrap;pointer-events:none}
+.m3-label b{color:#2E6E28;margin-right:3px}
+.m3-label.on{opacity:0}
+.m3-pin{font:800 13px Pretendard,sans-serif;background:#ff4d4f;color:#fff;padding:5px 11px;border-radius:10px;box-shadow:0 4px 14px rgba(255,77,79,.45);pointer-events:none;white-space:nowrap;transform:translateY(-6px)}
+.floorbox:empty{display:none}
+.floorbox h4{margin:14px 0 0;font-size:14.5px;font-weight:800}
+.floorbox ul{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}
+.floorbox li{display:flex;gap:10px;font-size:13px;line-height:1.5;padding:8px 11px;border-radius:10px;background:var(--card);border:1px solid var(--line)}
+.floorbox li span{flex:none;width:58px;font-weight:800;color:var(--g)}
+.floorbox li.on{background:color-mix(in srgb,#ff4d4f 9%,var(--card));border-color:#ff4d4f}
+.floorbox li.on span{color:#ff4d4f}
+.aerial summary{cursor:pointer;font-size:13px;font-weight:700;color:var(--sub)}
 .big{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .stat{background:var(--g-soft);border-radius:16px;padding:16px}
 .stat small{font-size:12.5px;color:var(--sub);font-weight:600}
@@ -357,26 +377,34 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px;line-he
 
     <!-- 캠퍼스 지도·건물 -->
     <section class="card wide reveal" id="map" data-name="캠퍼스 지도">
-      <h2><span class="em">🗺️</span>캠퍼스 지도 · 건물</h2>
-      <p class="lead">건물은 영문 알파벳(동 코드)으로 불러. 시간표의 "D201" 같은 앞글자가 건물이야.</p>
+      <h2><span class="em">🗺️</span>3D 캠퍼스 지도</h2>
+      <p class="lead">강의실 코드를 넣으면 3D 지도에 핀 찍고 몇 층인지까지 알려줘. 건물을 눌러도 층별 안내가 나와.</p>
 
       <div class="tool">
-        <h3>🔎 내 강의실 어디야? <em>NEW</em></h3>
-        <p class="d">시간표에 적힌 강의실 코드를 넣으면 어느 건물인지 알려줘.</p>
+        <h3>🔎 내 강의실 어디야? <em>3D</em></h3>
+        <p class="d">시간표에 적힌 강의실 코드를 넣어 봐. 앞 영문자가 건물, 숫자 앞자리가 층이야.</p>
         <div class="row">
-          <div class="field"><input id="room" placeholder="예: D201, J203, L301" maxlength="8" autocomplete="off" aria-label="강의실 코드"></div>
+          <div class="field"><input id="room" placeholder="예: C406, D201, J603" maxlength="8" autocomplete="off" aria-label="강의실 코드"></div>
         </div>
-        <div class="out" id="roomOut">코드 앞 영문자가 건물이야. 입력해 봐!</div>
+        <div class="out" id="roomOut">강의실 코드를 넣거나 지도에서 건물을 눌러 봐!</div>
       </div>
 
-      <div class="photo" data-zoom style="margin-top:14px"><img src="https://www.gtec.ac.kr/type/common/img/common/program/img_aerialView.jpg" alt="경기과학기술대학교 캠퍼스 조감도" loading="lazy" onerror="this.closest('.photo').outerHTML='<div class=note>조감도 이미지를 불러오지 못했어. 아래 캠퍼스맵 버튼으로 확인해줘.</div>'"></div>
+      <div class="map3d" id="map3d">
+        <div class="map3d-msg" id="map3dMsg">3D 지도 불러오는 중…</div>
+        <button type="button" class="map3d-reset" id="map3dReset">전체 보기</button>
+        <div class="map3d-hint">드래그로 회전 · 두 손가락(휠)로 확대</div>
+      </div>
+      <div class="floorbox" id="floorBox"></div>
+
       <table style="margin-top:14px" id="bldTable">
-        <thead><tr><th>동</th><th>건물</th><th>이건 알아둬</th></tr></thead>
+        <thead><tr><th>동</th><th>건물</th><th>주요 학과·시설</th></tr></thead>
         <tbody></tbody>
       </table>
-      <p class="note">💡 학과별 상세 위치는 학교 사이버투어에 층별로 나와 있어.</p>
-      <a class="btn line" href="https://www.gtec.ac.kr/cms/FrCon/index.do?MENU_ID=720" target="_blank" rel="noopener">학교 캠퍼스맵 · 사이버투어 열기</a>
-      <p class="src">출처: 학교 홈페이지 › 캠퍼스맵·사이버투어</p>
+      <details class="aerial" style="margin-top:12px"><summary>학교 조감도 그림으로 보기</summary>
+      <div class="photo" data-zoom style="margin-top:10px"><img src="https://www.gtec.ac.kr/type/common/img/common/program/img_aerialView.jpg" alt="경기과학기술대학교 캠퍼스 조감도" loading="lazy" onerror="this.closest('.photo').outerHTML='<div class=note>조감도 이미지를 불러오지 못했어. 아래 캠퍼스맵 버튼으로 확인해줘.</div>'"></div>
+      </details>
+      <a class="btn line" href="https://www.gtec.ac.kr/cms/FrCon/index.do?MENU_ID=720" target="_blank" rel="noopener" style="margin-top:12px">학교 사이버투어 열기</a>
+      <p class="src">출처: 학교 홈페이지 › 캠퍼스안내 › 사이버투어 (건물 위치·층별 안내, 2026.12 확인)</p>
     </section>
 
     <!-- 졸업학점 -->
@@ -437,8 +465,8 @@ footer{text-align:center;font-size:12px;color:var(--sub);margin-top:28px;line-he
           <tr data-lib="3"><td><b>3층</b> G-Zone<br>스터디룸 7실·자유열람실</td><td>09:30~22:00</td><td>~18:00</td></tr>
         </tbody>
       </table>
-      <p class="note">💡 팀플은 스터디룸을 도서관 홈페이지에서 예약해. 기숙사생은 J동 2층 다솜스터디룸도 있어. 출력은 흑백 40원.</p>
-      <a class="btn line" href="https://lib.gtec.ac.kr" target="_blank" rel="noopener">도서관 홈페이지 (스터디룸 예약)</a>
+      <p class="note">💡 팀플은 도서관 스터디룸 예약해. <b>2층 C-Zone</b> 5~8인실(Kit 3~8)은 아래 버튼에서 로그인 후 바로 예약, 25인실(Kit 1·2)은 관리자 통해 예약. <b>3층 G-Zone</b>엔 10인실 Agit 1~5도 있어. 기숙사생은 J동 2층 다솜스터디룸도 있어. 출력은 흑백 40원.</p>
+      <a class="btn line" href="https://lib.gtec.ac.kr/Common?html=/Users/Gtec/Docs/studyroom.cshtml" target="_blank" rel="noopener">스터디룸 예약 바로가기</a>
       <p class="src">출처: 경기과기대 도서관 이용안내 · 상태 표시는 학기 중 시간 기준</p>
     </section>
 
@@ -610,31 +638,43 @@ function tick(){
 }
 tick();setInterval(tick,30000);
 
-/* ---------- 건물·강의실 찾기 ---------- */
-const BLD=[
-  ['D','학생회관','1층 학생식당·카페 / 2층 푸드코트·편의점·서점·보건실 / 3층 학생복지팀·학생상담센터·동아리실'],
-  ['L','정보문화관','도서관 (2층 연결다리로 학생회관과 이어짐)'],
-  ['M','대학본부','입학홍보처, 전산정보팀'],
-  ['A·B·C','창조A·B·C관','경영·기계·전자·컴퓨터·인공지능 등 학과 강의동'],
-  ['E·V','창조E·V관','게임콘텐츠·사회복지·전기·생명화학 등 학과 강의동'],
-  ['H','제1중소기업관','웹툰일러스트·자유전공·국방군사·패션디자인 등'],
-  ['J','제2중소기업관','2층 다솜스터디룸, 9~13층 기숙사(2기숙사)'],
-  ['K','다솜학사1관','기숙사(1기숙사), 로비 편의점·세탁실'],
-  ['G','체육관','피트니스센터, 샤워실'],
-];
-$('#bldTable tbody').innerHTML=BLD.map(b=>`<tr data-b="${b[0]}"><td><b>${b[0]}</b></td><td>${b[1]}</td><td>${b[2]}</td></tr>`).join('');
-const findBld=c=>BLD.find(b=>b[0].split('·').includes(c));
+/* ---------- 건물·강의실 찾기 (3D 지도와 연결) ---------- */
+// 학교 사이버투어 데이터: 건물 위치(위도·경도)와 층별 안내
+const CAMPUS=[{"c":"M","n":"대학본부","la":37.338656,"lo":126.735785,"w":55,"d":22,"f":3,"fl":[["1층","경영관리처, 총무팀, 시설안전관리팀, 산학협력단, 사업운영팀, 대회의실"],["2층","감사실, 전략기획처, 기획예산팀, 혁신지원사업팀, 전산정보팀, 입학홍보처, 입학관리팀, 홍보지원팀, 학보사, 앵커전략기획팀, 특성화선도대학육성사업단"],["3층","총장실, 회의실"]]},{"c":"A","n":"창조A관","la":37.339142,"lo":126.735801,"w":18,"d":75,"f":3,"fl":[["1층","교수연구실, 강의실, 실습실, 대강의실"],["2층","경영학과, 보건의료정보학과, 보건의료정보학과 사무실, 디자인공학과 사무실, 교수연구실, 강의실, 실습실"],["3층","디자인공학과, 교수연구실, 강의실, 실습실, 계약학과 사무실"]]},{"c":"B","n":"창조B관","la":37.338824,"lo":126.736349,"w":16,"d":68,"f":3,"fl":[["1층","기계공학과, 교수연구실, 강의실, 실습실, 고정밀계측기술센터 학교기업, 반도체산업인력GOF사업단"],["2층","모빌리티공학과, 교수연구실, 강의실, 실습실, 모빌리티공학과 사무실, 기계공학과 사무실, 메카트로닉스공학과 사무실"],["3층","메카트로닉스공학과, 교수연구실, 강의실, 실습실, 대학노동조합"]]},{"c":"C","n":"창조C관","la":37.339356,"lo":126.736466,"w":60,"d":22,"f":4,"fl":[["1층","건축소방안전학과, 유통연구소, 청년도약부트캠프센터, 교수연구실, 강의실, 실습실"],["2층","전자공학과, 교수연구실, 강의실, 실습실, 건축소방안전학과 사무실, 인공지능학과 사무실, 전자공학과 사무실"],["3층","컴퓨터모바일융합과, 경영학과, 교수연구실, 컴퓨터모바일융합과 사무실, 경영학과 사무실, 강의실, 실습실"],["4층","인공지능학과, 빅데이터혁신융합대학센터, 기초교양과 사무실, 강의실, 실습실"]]},{"c":"D","n":"학생회관","la":37.338925,"lo":126.737133,"w":28,"d":40,"f":3,"fl":[["1층","학생식당 및 교직원식당, 카페"],["2층","취·창업지원팀, 현장실습지원센터, 장애학생지원센터, 보건실, 푸드코트, 동아리실, 편의점, 서점"],["3층","교무처, 교무인사팀, 학사운영팀, 교수학습혁신센터, 학생처, 학생복지팀, 학생상담센터, 학생군사교육단, 예비군대대본부, 총학생회실, 동아리실"]]},{"c":"L","n":"정보문화관","la":37.338013,"lo":126.737596,"w":36,"d":36,"f":3,"fl":[["1층","도서관, 종합자료실, 인터넷카페"],["2층","국제교류원, 글로벌인재개발센터, 국제학생지원센터, 평생교육원, C-Zone, 강의실, 실습실"],["3층","G-Zone, 자유열람실, 그룹스터디실"]]},{"c":"E","n":"창조E관","la":37.337289,"lo":126.736851,"w":50,"d":20,"f":3,"fl":[["1층","강의실, 실습실, 전기차충전인프라지원센터 시험실"],["2층","건축인테리어학과, 게임콘텐츠학과, 교수연구실, 강의실, 실습실, 건축인테리어학과 사무실, 게임콘텐츠학과 사무실, 사회복지학과 사무실"],["3층","사회복지학과, 교수연구실, 강의실, 실습실"]]},{"c":"H","n":"제1중소기업관","la":37.336754,"lo":126.737507,"w":55,"d":24,"f":4,"fl":[["1층","웹툰일러스트학과, 강의실, 실습실, Gong-Zone I"],["2층","창업보육센터, 창의공작소, 자유전공학과, 웹툰일러스트학과 사무실, 자유전공학과 사무실, 모빌리티혁신사업단, 산학기획팀, 수소에너지성장사업단"],["3층","국방군사학과, 교수연구실, 강의실, 실습실 세미나실, 국방군사학과사무실 /  패션디자인과 사무실"],["4층","강의실, 실습실, 패션디자인과, 업인재혁신사업단, 일학습병행 공동훈련센터"]]},{"c":"J","n":"제2중소기업관·다솜학사2관","la":37.335924,"lo":126.738859,"w":24,"d":50,"f":14,"fl":[["1층","친환경 자동차 소재부품 기술지원센터, 기업협력팀"],["2층","다솜스터디룸, 창업보육실"],["3층","창업보육실"],["4층","창업보육실, 컨퍼런스홀, 학군인력양성센터"],["5층","강의실, 실습실, 총동문회실"],["6층","영상디자인과, 교수연구실, 강의실, 실습실"],["7층","시각정보디자인학과, 교수연구실, 강의실, 실습실, 영상디자인과 사무실, 시각정보디자인학과 사무실"],["8층","실습실"],["9~10층","기숙사 사생실(여)"],["11~13층","기숙사 사생실(남)"],["14층","게스트룸"]]},{"c":"K","n":"다솜학사1관","la":37.33633,"lo":126.739348,"w":22,"d":60,"f":11,"fl":[["Lobby","기숙사운영팀, 사감실, 세탁실(남·여), 편의점, 카페테리아, 방재실, 환경미화원실, 기계실, 전기실"],["2층","기숙사 사생실(여)"],["3~11층","기숙사 사생실(남)"]]},{"c":"G","n":"체육관","la":37.336808,"lo":126.739634,"w":45,"d":40,"f":2,"fl":[["1층","체육관, Fitness Center, 샤워실"],["2층","관람석, 기계실, 전기실"]]},{"c":"V","n":"창조V관","la":37.337648,"lo":126.73839,"w":62,"d":24,"f":4,"fl":[["1층","자동차종합실습실, 강의실, 실습실"],["2층","미래전기자동차과, 교수연구실, 강의실, 실습실, 미래전기자동차과 사무실"],["3층","생명화학공학과, 평생학습교육연구소, 스마트평생직업능력센터, 교수연구실, 강의실, 실습실"],["4층","전기공학과, 교수연구실, 강의실, 실습실, 전기공학과 사무실, 생명화학공학과 사무실"]]}];
+const FIELD={la:37.336959,lo:126.738358};
+const BRIDGE={la:37.338407,lo:126.737177};
+window.CAMPUS=CAMPUS;window.FIELD=FIELD;window.BRIDGE=BRIDGE;
+const CAMP1=['A','B','C','M','D'];
+const campTag=c=>CAMP1.includes(c)?'<span class="camp">제1캠퍼스</span>':'';
+const findBld=c=>CAMPUS.find(b=>b.c===c);
+const flRange=n=>{if(/lobby/i.test(n))return[1,1];const m=n.match(/(\d+)(?:~(\d+))?/);return m?[+m[1],+(m[2]||m[1])]:[0,0]};
+const flFind=(b,f)=>b.fl.find(x=>{const[l,h]=flRange(x[0]);return f>=l&&f<=h});
+const keyItems=b=>[...new Set(b.fl.flatMap(x=>x[1].split(', ')).filter(t=>/(학과|과$|도서관|식당|기숙사|체육관|스터디|열람실|편의점|보건실|카페|Fitness|학생상담|입학)/i.test(t)&&!/사무실/.test(t)))].slice(0,5).join(', ');
+$('#bldTable tbody').innerHTML=CAMPUS.map(b=>`<tr data-b="${b.c}"><td><b>${b.c}</b></td><td>${b.n}${campTag(b.c)}</td><td>${keyItems(b)}</td></tr>`).join('');
+function parseRoom(v){
+  const m=v.toUpperCase().replace(/\s|-/g,'').match(/^([A-Z])(\d*)/);if(!m)return null;
+  const b=findBld(m[1]);const floor=m[2]&&m[2].length>=3?+m[2].slice(0,-2):null;
+  return{code:m[1]+m[2],letter:m[1],b,floor,f:b&&floor?flFind(b,floor):null};
+}
+function showBld(b,floor,label){
+  $$('#bldTable tr').forEach(r=>r.classList.toggle('hit',r.dataset.b===b.c));
+  $('#floorBox').innerHTML=`<h4>📍 ${b.c}동 ${b.n}${campTag(b.c)}</h4><ul>`+[...b.fl].reverse().map(x=>{const[l,h]=flRange(x[0]);const on=floor&&floor>=l&&floor<=h;return`<li class="${on?'on':''}"><span>${x[0]}</span><div>${x[1]}</div></li>`}).join('')+'</ul>';
+  if(window.campusMap)window.campusMap.focus(b.c,floor,label);else window.__mapFocus=[b.c,floor,label];
+}
+setTimeout(()=>{const m=document.getElementById('map3dMsg');if(m&&!window.__map3dModule)m.textContent='3D 지도를 못 불러왔어 (인터넷 확인). 아래 조감도를 봐 줘.'},15000);
+window.pickBld=c=>{const b=findBld(c);if(!b)return;$('#room').value='';$('#roomOut').innerHTML=`<b>${b.c}동 ${b.n}</b>${campTag(b.c)} 층별 안내야.`;showBld(b,null,b.c+'동')};
+$$('#bldTable tbody tr').forEach(r=>r.onclick=()=>{pickBld(r.dataset.b);$('#map3d').scrollIntoView({behavior:'smooth',block:'center'})});
 $('#room').oninput=e=>{
-  const v=e.target.value.trim().toUpperCase().replace(/\s/g,''),out=$('#roomOut');
-  $$('#bldTable tr').forEach(r=>r.classList.remove('hit'));
-  if(!v){out.innerHTML='코드 앞 영문자가 건물이야. 입력해 봐!';return}
-  const m=v.match(/^([A-Z])(\d*)/);
-  if(!m){out.innerHTML='영문자로 시작하게 써 줘 (예: D201)';return}
-  const b=findBld(m[1]);
-  if(!b){out.innerHTML=`<b>${m[1]}</b>동은 이 표에 없어. 학교 사이버투어에서 확인해 줘 <span class="chk">확인 필요</span>`;return}
-  $(`#bldTable tr[data-b="${b[0]}"]`).classList.add('hit');
-  const fl=m[2]&&m[2].length>=3?` · 번호 앞자리로 보면 <b>${m[2].slice(0,m[2].length-2)}층</b>일 가능성이 커 <span class="chk">확인 필요</span>`:'';
-  out.innerHTML=`<b>${v}</b> → <b>${b[0]}동 ${b[1]}</b>${fl}<br><small style="color:var(--sub)">${b[2]}</small>`;
+  const v=e.target.value.trim(),out=$('#roomOut');
+  if(!v){out.innerHTML='강의실 코드를 넣거나 지도에서 건물을 눌러 봐!';return}
+  const r=parseRoom(v);
+  if(!r){out.innerHTML='영문자로 시작하게 써 줘 (예: C406)';return}
+  if(!r.b){out.innerHTML=`<b>${r.letter}</b>동은 우리 학교 건물 코드에 없어. 시간표 코드를 다시 확인해 줘.`;return}
+  let fl='';
+  if(r.floor&&r.f)fl=` <b>${r.floor}층</b><br><small style="color:var(--sub)">${r.floor}층에는: ${r.f[1]}</small>`;
+  else if(r.floor)fl=` <b>${r.floor}층</b> <span class="chk">층 안내 없음</span>`;
+  out.innerHTML=`<b>${r.code}</b> → <b>${r.b.c}동 ${r.b.n}</b>${campTag(r.b.c)}${fl}`;
+  showBld(r.b,r.floor,r.code);
 };
 
 /* ---------- 졸업 학점 계산기 ---------- */
@@ -734,7 +774,7 @@ $$('.quick button').forEach(b=>b.onclick=()=>{qi.value=b.dataset.q;qi.oninput();
 const INTENTS=[
   {k:['셔틀','버스','정왕역','다음차','막차'],f:q=>{const out=/학교에서|학교→|가는|하교|집/.test(q);const b=busInfo(out?'out':'in');return[`${out?'학교→정왕역':'정왕역→학교'} 셔틀은 지금 <b>${b.big}</b>, ${b.small}.${out?'':' 막차는 19:05야.'}`,'#bus']}},
   {k:['학식','밥','점심','저녁','아침','식당','메뉴','조식','중식','석식'],f:()=>{const f=foodInfo();return[`학생식당(D동 1층)은 지금 <b>${f.big}</b> (${f.small}). ${isVac()?'지금은 방학이라 <b>한식 11:30~13:30</b>만 운영해.':'조식 08:30~09:40 천원의 아침밥, 중식 11:00~14:00, 석식 17:30~18:30이야.'}`,'#food']}},
-  {k:['도서관','열람실','스터디','공부','몇시까지'],f:()=>{const l=libInfo();return[`도서관(L동)은 지금 <b>${l.big}</b> (${l.small}). 스터디룸은 도서관 홈페이지에서 예약해.`,'#study']}},
+  {k:['도서관','열람실','스터디','공부','몇시까지'],f:()=>{const l=libInfo();return[`도서관(L동)은 지금 <b>${l.big}</b> (${l.small}). 스터디룸은 <a href="https://lib.gtec.ac.kr/Common?html=/Users/Gtec/Docs/studyroom.cshtml" target="_blank" rel="noopener">여기서 바로 예약</a>해 (2층 C-Zone 5~8인실, 로그인 필요).`,'#study']}},
   {k:['졸업','학점','수료','몇학점'],f:()=>[`졸업 학점은 2년제 <b>74학점↑(전공 44)</b>, 3년제 <b>110학점↑(전공 66)</b>이야. 필수과목 빠지면 '수료'니까 조심! 계산기로 남은 학점도 볼 수 있어.`,'#credit']},
   {k:['기숙사','다솜','요금','입사','생활관'],f:()=>[`기숙사는 다솜학사(K동·J동)야. 2026-2 재학생 기준 2인실 <b>100만</b>, 3인실 <b>78만</b>, 4인실 <b>81만</b>(학기당, 관리비+보증금 3만원 포함).`,'#dorm']},
   {k:['오는길','주소','위치','어떻게가','지하철'],f:()=>[`주소는 <b>경기도 시흥시 경기과기대로 269</b>. 4호선·수인분당선 정왕역 1번 출구에서 셔틀 타면 약 5분이야.`,'#way']},
@@ -742,7 +782,7 @@ const INTENTS=[
   {k:['설치','홈화면','공유','앱으로','깔'],f:()=>[`아이폰은 Safari 공유 버튼 → <b>홈 화면에 추가</b>, 안드로이드는 메뉴 ⋮ → <b>홈 화면에 추가</b>야. 친구한테 보낼 단톡방 문구도 복사할 수 있어.`,'#share']},
   {k:['안녕','하이','누구','뭐해'],f:()=>[`안녕! 나는 메타인지 봇이야 👋 셔틀, 학식, 도서관, 학점, 기숙사, 강의실 위치 같은 거 물어봐.`,null]},
 ];
-function room(q){const m=q.toUpperCase().match(/\b([A-Z])\s?(\d{3,4})\b/);if(!m)return null;const b=findBld(m[1]);return b?[`<b>${m[1]}${m[2]}</b>은 <b>${b[0]}동 ${b[1]}</b>이야. ${b[2]}.`,'#map']:[`${m[1]}동은 내 정보엔 없어. 학교 사이버투어에서 확인해 줘.`,'#map']}
+function room(q){const m=q.toUpperCase().match(/\b([A-Z])\s?(\d{3,4})\b/);if(!m)return null;const r=parseRoom(m[1]+m[2]);if(!r.b)return[`${m[1]}동은 우리 학교 건물 코드에 없어. 시간표 코드를 다시 확인해 줘.`,'#map'];setTimeout(()=>{$('#room').value=r.code;$('#room').oninput({target:$('#room')})},0);return[`<b>${r.code}</b>은 <b>${r.b.c}동 ${r.b.n}</b>${r.floor?` <b>${r.floor}층</b>`:''}이야.${r.f?` 그 층엔 ${r.f[1].split(', ').slice(0,3).join(', ')} 있어.`:''} 3D 지도에 핀 찍어 놨어!`,'#map']}
 function answer(q){
   const n=norm(q);
   const r=room(q);if(r)return r;
@@ -784,5 +824,144 @@ const z=$('#zoom');
 $$('[data-zoom] img').forEach(i=>i.onclick=()=>{z.querySelector('img').src=i.src;z.classList.add('on')});
 z.onclick=()=>z.classList.remove('on');
 </script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+/* ---------- 3D 캠퍼스 지도 (학교 사이버투어 좌표 기반) ---------- */
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {CSS2DRenderer,CSS2DObject} from 'three/addons/renderers/CSS2DRenderer.js';
+
+window.__map3dModule=true;
+const box=document.getElementById('map3d'),msg=document.getElementById('map3dMsg');
+let started=false,visible=false;
+new IntersectionObserver(e=>{visible=e[0].isIntersecting;if(visible&&!started){started=true;try{init()}catch(err){console.error(err);msg.textContent='이 기기에선 3D 지도를 못 띄워. 아래 조감도를 봐 줘.'}}},{rootMargin:'200px'}).observe(box);
+
+function init(){
+  const W=()=>box.clientWidth,H=()=>box.clientHeight;
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.setSize(W(),H());
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  box.prepend(renderer.domElement);
+  const lr=new CSS2DRenderer();lr.setSize(W(),H());
+  lr.domElement.style.cssText='position:absolute;inset:0;pointer-events:none;z-index:2';box.appendChild(lr.domElement);
+
+  const scene=new THREE.Scene();
+  const cam=new THREE.PerspectiveCamera(38,W()/H(),1,3000);
+  const O={la:37.3377,lo:126.7375};
+  const xz=(la,lo)=>[(lo-O.lo)*88250,-(la-O.la)*111000];
+
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8fae7f,1.0));
+  const sun=new THREE.DirectionalLight(0xffffff,1.6);sun.position.set(-180,320,220);sun.castShadow=true;
+  sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-320,right:320,top:320,bottom:-320,near:10,far:900});
+  scene.add(sun);
+
+  const flat=(w,d,color,y)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({color}));m.rotation.x=-Math.PI/2;m.position.y=y;m.receiveShadow=true;scene.add(m);return m};
+  flat(1600,1600,0xcfe2bf,0);
+  const pad=flat(400,470,0xe4e9dc,0.05);pad.position.set(-15,0.05,20);
+  // 운동장
+  const [fx,fz]=xz(FIELD.la,FIELD.lo);
+  const tr=flat(98,64,0xc0694c,0.1);tr.position.set(fx,0.1,fz);
+  const gr=flat(78,46,0x5fb14f,0.15);gr.position.set(fx,0.15,fz);
+
+  // 나무
+  const treeG=new THREE.ConeGeometry(3.2,9,7),treeM=new THREE.MeshStandardMaterial({color:0x4f9a43});
+  const blds=CAMPUS.map(b=>{const[x,z]=xz(b.la,b.lo);return{...b,x,z}});
+  const hitsB=(x,z,m)=>blds.some(b=>Math.abs(x-b.x)<b.w/2+m&&Math.abs(z-b.z)<b.d/2+m)||(Math.abs(x-fx)<55&&Math.abs(z-fz)<38);
+  let seed=7;const rnd=()=>(seed=(seed*9301+49297)%233280)/233280;
+  for(let i=0;i<200;i++){const x=-210+rnd()*390,z=-210+rnd()*460;if(hitsB(x,z,8))continue;const t=new THREE.Mesh(treeG,treeM);t.position.set(x,4.5,z);t.castShadow=true;scene.add(t)}
+
+  // 건물 (층마다 블록을 쌓아서 원하는 층만 강조할 수 있게)
+  const brick=['A','B','C'],FH={G:6};
+  const meshes=[],byCode={};
+  blds.forEach(b=>{
+    const fh=FH[b.c]||3.6,g=new THREE.Group();g.position.set(b.x,0,b.z);
+    const base=brick.includes(b.c)?0xc9785a:(b.c==='J'||b.c==='K'?0xe9b48f:0xf3f0e8);
+    const floors=[];
+    for(let i=0;i<b.f;i++){
+      const mat=new THREE.MeshStandardMaterial({color:base,roughness:.85,transparent:true,opacity:1});
+      const m=new THREE.Mesh(new THREE.BoxGeometry(b.w,fh-.5,b.d),mat);
+      m.position.y=i*fh+(fh-.5)/2+.2;m.castShadow=m.receiveShadow=true;m.userData={code:b.c,floor:i+1,base};
+      const band=new THREE.Mesh(new THREE.BoxGeometry(b.w+.3,.5,b.d+.3),new THREE.MeshStandardMaterial({color:0x8a9aa6,transparent:true}));
+      band.position.y=i*fh+fh-.05;band.userData={code:b.c};
+      g.add(m,band);floors.push(m);meshes.push(m);
+    }
+    const top=b.f*fh;
+    const roof=new THREE.Mesh(new THREE.BoxGeometry(b.w+.6,.8,b.d+.6),new THREE.MeshStandardMaterial({color:0x6f7d74}));
+    roof.position.y=top+.4;roof.userData={code:b.c};g.add(roof);meshes.push(roof);
+    if(b.c==='L'){const dome=new THREE.Mesh(new THREE.SphereGeometry(7,20,12,0,Math.PI*2,0,Math.PI/2),new THREE.MeshStandardMaterial({color:0xdfe7ea}));dome.position.y=top+.8;g.add(dome)}
+    const el=document.createElement('div');el.className='m3-label';el.innerHTML=`<b>${b.c}</b>${b.n.split('·')[0]}`;
+    const lab=new CSS2DObject(el);lab.position.set(0,top+7,0);g.add(lab);
+    scene.add(g);byCode[b.c]={...b,g,floors,el,top,fh};
+  });
+  // 연결다리 (학생회관 2층 ↔ 도서관 2층)
+  {const d=byCode.D,l=byCode.L,dx=l.x-d.x,dz=l.z-d.z,len=Math.hypot(dx,dz);
+   const br=new THREE.Mesh(new THREE.BoxGeometry(5,3,len-30),new THREE.MeshStandardMaterial({color:0xb9c6cc}));
+   br.position.set((d.x+l.x)/2,3.6+1.7,(d.z+l.z)/2);br.rotation.y=Math.atan2(dx,dz);br.castShadow=true;scene.add(br)}
+
+  // 핀
+  const pin=new THREE.Group();
+  const red=new THREE.MeshStandardMaterial({color:0xff4d4f,emissive:0x661010});
+  const head=new THREE.Mesh(new THREE.SphereGeometry(4.2,20,14),red);head.position.y=11;
+  const tip=new THREE.Mesh(new THREE.ConeGeometry(2.6,9,16),red);tip.rotation.x=Math.PI;tip.position.y=4.5;
+  const pinEl=document.createElement('div');pinEl.className='m3-pin';
+  const pinLab=new CSS2DObject(pinEl);pinLab.position.y=20;
+  pin.add(head,tip,pinLab);pin.visible=false;pinEl.hidden=true;scene.add(pin);
+  const ring=new THREE.Mesh(new THREE.RingGeometry(1,1.6,40),new THREE.MeshBasicMaterial({color:0xff4d4f,transparent:true,side:THREE.DoubleSide}));
+  ring.rotation.x=-Math.PI/2;ring.visible=false;scene.add(ring);
+
+  // 카메라 (조감도처럼 남쪽에서 내려다보는 시점)
+  const controls=new OrbitControls(cam,renderer.domElement);
+  controls.enableDamping=true;controls.maxPolarAngle=1.36;controls.minDistance=60;controls.maxDistance=900;
+  const xs=blds.map(b=>b.x),zs=blds.map(b=>b.z),cx=(Math.min(...xs)+Math.max(...xs))/2,cz=(Math.min(...zs)+Math.max(...zs))/2;
+  const HOME={t:new THREE.Vector3(cx,0,cz),p:new THREE.Vector3()};
+  const homeP=()=>{const k=1.1/Math.min(1,cam.aspect*.8);HOME.p.set(cx+10,320*k,cz+300*k);return HOME.p};
+  cam.position.copy(homeP());controls.target.copy(HOME.t);controls.update();
+  let fly=null;
+  const flyTo=(t,p)=>{fly={t0:performance.now(),ft:controls.target.clone(),fp:cam.position.clone(),tt:t,tp:p}};
+
+  function clear(){
+    Object.values(byCode).forEach(b=>{b.el.classList.remove('on');b.floors.forEach(m=>{m.material.color.setHex(m.userData.base);m.material.opacity=1;m.material.emissive.setHex(0)})});
+  }
+  function focus(code,floor,label){
+    const b=byCode[code];if(!b)return;clear();b.el.classList.add('on');
+    let y=b.top+4;
+    if(floor){
+      const fm=b.floors[Math.min(floor,b.f)-1];
+      b.floors.forEach(m=>{if(m!==fm)m.material.opacity=.28});
+      if(fm){fm.material.color.setHex(0xff4d4f);fm.material.emissive.setHex(0x551010);y=fm.position.y+b.fh/2}
+    }
+    pin.position.set(b.x,y,b.z);pin.userData.y=y;pin.visible=true;pinEl.hidden=false;pinEl.textContent=label||code+'동';
+    ring.position.set(b.x,.3,b.z);ring.visible=true;
+    const d=Math.max(b.w,b.d)*1.6+90+b.top*1.2;
+    flyTo(new THREE.Vector3(b.x,Math.min(y,30),b.z),new THREE.Vector3(b.x-d*.35,d*.5+b.top*.6+15,b.z+d*1.05));
+  }
+  function reset(){homeP();clear();pin.visible=ring.visible=false;pinEl.hidden=true;flyTo(HOME.t.clone(),HOME.p.clone())}
+  document.getElementById('map3dReset').onclick=reset;
+
+  // 건물 탭하면 층별 안내
+  const ray=new THREE.Raycaster(),pt=new THREE.Vector2();let down=null;
+  renderer.domElement.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY]});
+  renderer.domElement.addEventListener('pointerup',e=>{
+    if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;
+    const r=renderer.domElement.getBoundingClientRect();pt.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+    ray.setFromCamera(pt,cam);const h=ray.intersectObjects(meshes)[0];
+    if(h&&window.pickBld)window.pickBld(h.object.userData.code);
+  });
+
+  new ResizeObserver(()=>{cam.aspect=W()/H();cam.updateProjectionMatrix();renderer.setSize(W(),H());lr.setSize(W(),H())}).observe(box);
+
+  const ease=t=>t<.5?2*t*t:1-Math.pow(-2*t+2,2)/2;
+  renderer.setAnimationLoop(now=>{
+    if(!visible)return;
+    if(fly){const k=Math.min((now-fly.t0)/1100,1),e=ease(k);controls.target.lerpVectors(fly.ft,fly.tt,e);cam.position.lerpVectors(fly.fp,fly.tp,e);if(k>=1)fly=null}
+    if(pin.visible){pin.position.y=pin.userData.y+3+Math.sin(now/260)*2;const s=1+((now/600)%1)*14;ring.scale.set(s,s,s);ring.material.opacity=1-((now/600)%1)}
+    controls.update();renderer.render(scene,cam);lr.render(scene,cam);
+  });
+  msg.remove();
+  window.campusMap={focus,reset};
+  if(window.__mapFocus){focus(...window.__mapFocus);window.__mapFocus=null}
+}
+</script>
+
 </body>
 </html>
